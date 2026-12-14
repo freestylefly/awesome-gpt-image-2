@@ -22,7 +22,6 @@ import {
   PackageCheck,
   RefreshCw,
   ReceiptText,
-  Search,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -35,6 +34,7 @@ import {
   X
 } from 'lucide-react';
 import './styles.css';
+import Gallery from './gallery/Gallery';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import {
   clearPendingGeneration,
@@ -657,9 +657,6 @@ function compactText(value, maxLength = 180) {
   return `${value.slice(0, maxLength)}...`;
 }
 
-const GALLERY_PAGE_SIZE = 72;
-const HERO_CASE_COUNT = 5;
-const HOT_STRIP_CASE_COUNT = 8;
 let bodyScrollLockCount = 0;
 let bodyScrollLockState = null;
 
@@ -824,20 +821,6 @@ function normalizeFavoriteRows(favorites = []) {
     .filter((favorite) => Number.isInteger(favorite.caseId) && favorite.caseId > 0);
 }
 
-function takeDistinctCases(cases, count, excludedIds = new Set()) {
-  const picked = [];
-  const seenIds = new Set(excludedIds);
-
-  for (const caseItem of cases) {
-    if (seenIds.has(caseItem.id)) continue;
-    picked.push(caseItem);
-    seenIds.add(caseItem.id);
-    if (picked.length === count) break;
-  }
-
-  return picked;
-}
-
 function localizeLabel(value, language, styleLibrary) {
   const libraryItems = [
     ...(styleLibrary?.categories || []),
@@ -853,16 +836,6 @@ function localizeTemplateTag(value, language, styleLibrary) {
   const tagLabel = styleLibrary?.tagLabels?.[value];
   if (tagLabel) return textFor(tagLabel, language);
   return localizeLabel(value, language, styleLibrary);
-}
-
-function orderByLibrary(values, libraryItems = []) {
-  const order = new Map(libraryItems.map((item, index) => [item.value, index]));
-  return [...values].sort((a, b) => {
-    const aOrder = order.has(a) ? order.get(a) : Number.MAX_SAFE_INTEGER;
-    const bOrder = order.has(b) ? order.get(b) : Number.MAX_SAFE_INTEGER;
-    if (aOrder !== bOrder) return aOrder - bOrder;
-    return a.localeCompare(b);
-  });
 }
 
 async function copyToClipboard(text) {
@@ -896,11 +869,7 @@ function useCopy() {
     window.setTimeout(() => setCopiedId(null), 1600);
   }
 
-  async function copyPrompt(caseItem) {
-    await copyText(caseItem.prompt, `case-${caseItem.id}`);
-  }
-
-  return { copiedId, copyPrompt, copyText };
+  return { copiedId, copyText };
 }
 
 function generationErrorMessage(error, language) {
@@ -1108,73 +1077,6 @@ function formatTemplatePrompt(item, language, styleLibrary) {
     'Avoid:',
     ...pitfalls.map((line) => `- ${line}`)
   ].join('\n');
-}
-
-function Hero({ latestCases, language, repoUrl, totalCases, categoryCount, onOpenCase }) {
-  const t = copy[language];
-
-  return (
-    <section className="hero">
-      <div className="heroGlow heroGlowA" />
-      <div className="heroGlow heroGlowB" />
-      <div className="scanGrid" />
-      <div className="heroCopy">
-        <div className="eyebrow">
-          <Sparkles size={16} />
-          {t.eyebrow}
-        </div>
-        <h1>{t.title}</h1>
-        <p>{t.subtitle}</p>
-        <div className="heroActions">
-          <a className="primaryAction" href="#gallery">
-            {t.explore}
-            <ArrowUpRight size={18} />
-          </a>
-          <a className="secondaryAction" href={repoUrl} target="_blank" rel="noreferrer">
-            <Github size={18} />
-            {t.githubProject}
-          </a>
-          <a
-            className="secondaryAction sponsorAction"
-            href={sponsorUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={t.sponsorProjectLabel}
-          >
-            <Heart size={18} />
-            {t.sponsorProject}
-          </a>
-        </div>
-        <div className="metrics">
-          <span><strong>{totalCases}</strong> {t.cases}</span>
-          <span><strong>{categoryCount}</strong> {t.categories}</span>
-          <span><strong>20+</strong> {t.templates}</span>
-        </div>
-      </div>
-      <div className="heroDeck" aria-label="Latest GPT-Image2 cases">
-        {latestCases.slice(0, 5).map((caseItem, index) => (
-          <button
-            className={`heroCard heroCard${index + 1}`}
-            type="button"
-            aria-label={`${language === 'zh' ? '打开案例' : 'Open case'} ${caseItem.id}: ${caseItem.title}`}
-            onClick={() => onOpenCase(caseItem)}
-            key={caseItem.id}
-          >
-            <img src={caseItem.image} alt={caseItem.imageAlt} />
-            <span>{language === 'zh' ? '案例' : 'Case'} {caseItem.id}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function FilterPill({ active, children, onClick }) {
-  return (
-    <button className={cx('filterPill', active && 'active')} type="button" onClick={onClick}>
-      {children}
-    </button>
-  );
 }
 
 function useDropdownDismiss(open, setOpen) {
@@ -1850,11 +1752,11 @@ function AccountPanel({
           <div className="apiKeySettingsIcon"><KeyRound size={22} /></div>
           <div>
             <h3>{t.apimartApiSettings}</h3>
-            <p>{apiKey ? t.apimartPersonalMode(maskApimartKey(apiKey), formatApimartPrice(apimartPrice)) : t.apimartApiSubtitle}</p>
+            <p>{apimartKey ? t.apimartPersonalMode(maskApimartKey(apimartKey), formatApimartPrice(apimartPrice)) : t.apimartApiSubtitle}</p>
           </div>
           <button type="button" onClick={onApiKeySettings}>
             <Settings size={16} />
-            {apiKey ? t.apimartManageKey : t.apimartConfigureKey}
+            {apimartKey ? t.apimartManageKey : t.apimartConfigureKey}
           </button>
         </section>
 
@@ -2940,82 +2842,6 @@ function TemplateSection({ language, styleLibrary, onOpenTemplate }) {
   );
 }
 
-function PromptCard({
-  caseItem,
-  copied,
-  favorited,
-  favoriteBusy,
-  language,
-  onCopy,
-  onOpen,
-  onGenerate,
-  onToggleFavorite,
-  styleLibrary
-}) {
-  const t = copy[language];
-  const tags = [...new Set([...caseItem.styles, ...caseItem.scenes])].slice(0, 4);
-
-  return (
-    <article className="caseCard">
-      <button className="caseImage imageButton" type="button" onClick={() => onOpen(caseItem)}>
-        <img src={caseItem.image} alt={caseItem.imageAlt} loading="lazy" />
-        <span className="caseBadge">{language === 'zh' ? '案例' : 'Case'} {caseItem.id}</span>
-        <span className="imageHint">
-          <Eye size={15} />
-          {t.viewDetails}
-        </span>
-      </button>
-      <div className="caseBody">
-        <div className="caseMeta">
-          <span>{localizeLabel(caseItem.category, language, styleLibrary)}</span>
-          {caseItem.sourceUrl ? (
-            <a href={caseItem.sourceUrl} target="_blank" rel="noreferrer">
-              {caseItem.sourceLabel}
-            </a>
-          ) : (
-            <span>{caseItem.sourceLabel}</span>
-          )}
-        </div>
-        <h3>{caseItem.title}</h3>
-        <p>{caseItem.promptPreview}</p>
-        <div className="tagRow">
-          {tags.map((tag) => (
-            <span key={`${caseItem.id}-${tag}`}>{localizeLabel(tag, language, styleLibrary)}</span>
-          ))}
-        </div>
-        <div className="cardActions caseActions">
-          <button
-            className={cx('favoriteAction', favorited && 'active')}
-            type="button"
-            onClick={() => onToggleFavorite(caseItem)}
-            disabled={favoriteBusy}
-            aria-pressed={Boolean(favorited)}
-          >
-            {favoriteBusy ? <LoaderCircle className="spinIcon" size={17} /> : <Heart size={17} />}
-            {favorited ? t.favorited : t.favorite}
-          </button>
-          <button type="button" onClick={() => onCopy(caseItem)}>
-            {copied ? <Check size={17} /> : <Copy size={17} />}
-            {copied ? t.copied : t.copyPrompt}
-          </button>
-          <button type="button" onClick={() => onOpen(caseItem)}>
-            <Eye size={17} />
-            {t.viewDetails}
-          </button>
-          <button type="button" onClick={() => onGenerate(caseItem)}>
-            <ImageIcon size={17} />
-            {t.generateTest}
-          </button>
-          <a href={caseItem.githubUrl} target="_blank" rel="noreferrer" aria-label={t.openOnGithub}>
-            <Github size={18} />
-            GitHub
-          </a>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function PreviewDialog({
   preview,
   language,
@@ -3589,12 +3415,7 @@ function App() {
   const [styleLibrary, setStyleLibrary] = useState(null);
   const [siteDataFailed, setSiteDataFailed] = useState(false);
   const [siteDataAttempt, setSiteDataAttempt] = useState(0);
-  const [language, setLanguage] = useState(() => localStorage.getItem('language') || 'en');
-  const [visibleCount, setVisibleCount] = useState(GALLERY_PAGE_SIZE);
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All');
-  const [style, setStyle] = useState('All');
-  const [scene, setScene] = useState('All');
+  const [language, setLanguage] = useState(() => localStorage.getItem('language') || (navigator.language.startsWith('zh') ? 'zh' : 'en'));
   const [preview, setPreview] = useState(null);
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured || !supabase);
@@ -3618,7 +3439,7 @@ function App() {
     stale: true,
     snapshotDate: APIMART_PRICE_SNAPSHOT_DATE
   });
-  const { copiedId, copyPrompt, copyText } = useCopy();
+  const { copiedId, copyText } = useCopy();
   const repoUrl = siteData?.repository || fallbackRepoUrl;
   const t = copy[language];
   const apimartPrice = Number(apimartPriceMeta?.prices?.['1k']) || APIMART_DEFAULT_PRICE_USD;
@@ -3879,60 +3700,6 @@ function App() {
     };
   }, [billingReturnOrderId, language, session?.access_token, session?.user?.id, t.alipayPaymentPending, t.alipayPaymentSuccess]);
 
-  const latestCases = useMemo(() => {
-    if (!siteData) return [];
-    return [...siteData.cases].sort((a, b) => b.id - a.id);
-  }, [siteData]);
-
-  const heroCases = useMemo(
-    () => takeDistinctCases(latestCases, HERO_CASE_COUNT),
-    [latestCases]
-  );
-
-  const hotStripCases = useMemo(
-    () => takeDistinctCases(
-      latestCases,
-      HOT_STRIP_CASE_COUNT,
-      new Set(heroCases.map((caseItem) => caseItem.id))
-    ),
-    [heroCases, latestCases]
-  );
-
-  const filteredCases = useMemo(() => {
-    if (!siteData) return [];
-    const q = query.trim().toLowerCase();
-    return siteData.cases.filter((item) => {
-      const matchQuery =
-        !q ||
-        `${item.id} ${item.title} ${item.category} ${item.prompt} ${item.sourceLabel}`
-          .toLowerCase()
-          .includes(q);
-      const matchCategory = category === 'All' || item.category === category;
-      const matchStyle = style === 'All' || item.styles.includes(style);
-      const matchScene = scene === 'All' || item.scenes.includes(scene);
-      return matchQuery && matchCategory && matchStyle && matchScene;
-    });
-  }, [siteData, query, category, style, scene]);
-
-  const orderedCategories = useMemo(
-    () => (siteData && styleLibrary ? orderByLibrary(siteData.categories, styleLibrary.categories) : []),
-    [siteData, styleLibrary]
-  );
-  const orderedStyles = useMemo(
-    () => (siteData && styleLibrary ? orderByLibrary(siteData.styles, styleLibrary.styles) : []),
-    [siteData, styleLibrary]
-  );
-  const orderedScenes = useMemo(
-    () => (siteData && styleLibrary ? orderByLibrary(siteData.scenes, styleLibrary.scenes) : []),
-    [siteData, styleLibrary]
-  );
-
-  function updateGalleryFilter(setFilter, value) {
-    setFilter(value);
-    setVisibleCount(GALLERY_PAGE_SIZE);
-  }
-
-  const visibleCases = filteredCases.slice(0, visibleCount);
   const casesById = useMemo(() => new Map((siteData?.cases || []).map((caseItem) => [caseItem.id, caseItem])), [siteData]);
   const favoriteCaseIds = useMemo(
     () => new Set(normalizeFavoriteRows(favoriteRows).map((favorite) => favorite.caseId)),
@@ -4106,15 +3873,20 @@ function App() {
   }
 
   return (
-    <main>
-      <header className="topbar">
-        <a className="brand" href="#">
-          <WandSparkles size={21} />
-          {t.brand}
-        </a>
-        <div className="topbarControls">
-          <nav>
-            <a href="#gallery">{t.navCases}</a>
+    <main className="gallerySite">
+      {favoriteMessage ? <div className="toastNotice">{favoriteMessage}</div> : null}
+      <Gallery
+        siteData={siteData}
+        casesById={casesById}
+        en={language === 'en'}
+        localize={(value) => localizeLabel(value, language, styleLibrary)}
+        favoriteIds={favoriteCaseIds}
+        busyId={favoriteBusyId}
+        onFavorite={handleToggleFavorite}
+        onGenerate={(item) => setPreview({ type: 'case', item })}
+        overlayOpen={Boolean(preview || authOpen || accountOpen || adminOpen || billingOpen || apiKeyOpen)}
+        navigation={
+          <>
             <a href="/gpt-image-2-5/">{language === 'zh' ? '2.5 专区' : 'Image 2.5'}</a>
             <a href="#templates">{t.navTemplates}</a>
             <a href="#agent-skill">{t.navSkill}</a>
@@ -4126,153 +3898,41 @@ function App() {
               rel="noreferrer"
               aria-label={t.sponsorProjectLabel}
             >
-              <Heart size={16} />
               {t.navSponsor}
             </a>
             <a href={repoUrl} target="_blank" rel="noreferrer">
-              GitHub
+              <Github size={16} /> GitHub
             </a>
-          </nav>
-          <LanguageSwitch language={language} setLanguage={setLanguage} />
-          <UserMenu
-            language={language}
-            session={session}
-            profile={profile}
-            onSignIn={openAuth}
-            onSignOut={handleSignOut}
-            onAccount={() => handleOpenAccount('overview')}
-            onFavorites={() => handleOpenAccount('favorites')}
-            onAdmin={() => setAdminOpen(true)}
-            onBilling={() => {
-              setBillingNotice('');
-              setBillingOpen(true);
-            }}
-          />
-        </div>
-      </header>
-      {favoriteMessage ? <div className="toastNotice">{favoriteMessage}</div> : null}
-
-      <Hero
-        latestCases={heroCases}
-        language={language}
-        repoUrl={repoUrl}
-        totalCases={siteData.totalCases}
-        categoryCount={siteData.categories.length}
-        onOpenCase={(item) => setPreview({ type: 'case', item })}
-      />
-
-      <section className="hotStrip">
-        {hotStripCases.map((caseItem) => (
-          <button
-            type="button"
-            aria-label={`${language === 'zh' ? '打开案例' : 'Open case'} ${caseItem.id}: ${caseItem.title}`}
-            onClick={() => setPreview({ type: 'case', item: caseItem })}
-            key={caseItem.id}
-          >
-            <img src={caseItem.image} alt={caseItem.imageAlt} />
-            <span>#{caseItem.id}</span>
-          </button>
-        ))}
-      </section>
-
-      <section className="gallerySection" id="gallery">
-        <div className="sectionHead">
-          <div>
-            <span className="eyebrow">{t.sectionEyebrow}</span>
-            <h2>{t.sectionTitle}</h2>
-          </div>
-          <div className="searchBox">
-            <Search size={18} />
-            <input
-              value={query}
-              onChange={(event) => updateGalleryFilter(setQuery, event.target.value)}
-              placeholder={t.search}
-            />
-          </div>
-        </div>
-
-        <div className="filterPanel">
-          <div>
-            <strong>{t.category}</strong>
-            <div className="filterRow">
-              <FilterPill active={category === 'All'} onClick={() => updateGalleryFilter(setCategory, 'All')}>{t.all}</FilterPill>
-              {orderedCategories.map((item) => (
-                <FilterPill key={item} active={category === item} onClick={() => updateGalleryFilter(setCategory, item)}>
-                  {localizeLabel(item, language, styleLibrary)}
-                </FilterPill>
-              ))}
-            </div>
-          </div>
-          <div>
-            <strong>{t.style}</strong>
-            <div className="filterRow">
-              <FilterPill active={style === 'All'} onClick={() => updateGalleryFilter(setStyle, 'All')}>{t.all}</FilterPill>
-              {orderedStyles.map((item) => (
-                <FilterPill key={item} active={style === item} onClick={() => updateGalleryFilter(setStyle, item)}>
-                  {localizeLabel(item, language, styleLibrary)}
-                </FilterPill>
-              ))}
-            </div>
-          </div>
-          <div>
-            <strong>{t.scene}</strong>
-            <div className="filterRow">
-              <FilterPill active={scene === 'All'} onClick={() => updateGalleryFilter(setScene, 'All')}>{t.all}</FilterPill>
-              {orderedScenes.map((item) => (
-                <FilterPill key={item} active={scene === item} onClick={() => updateGalleryFilter(setScene, item)}>
-                  {localizeLabel(item, language, styleLibrary)}
-                </FilterPill>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="resultBar">
-          <span>{language === 'zh' ? `${filteredCases.length} ${t.matching}` : `${filteredCases.length} ${t.matching}`}</span>
-          <a href={repoUrl} target="_blank" rel="noreferrer">
-            {t.openGithub}
-            <ArrowUpRight size={16} />
-          </a>
-        </div>
-
-        <div className="caseGrid">
-          {visibleCases.map((caseItem) => (
-            <PromptCard
-              caseItem={caseItem}
-              copied={copiedId === `case-${caseItem.id}`}
-              favorited={favoriteCaseIds.has(caseItem.id)}
-              favoriteBusy={favoriteBusyId === caseItem.id}
+          </>
+        }
+        controls={
+          <>
+            <LanguageSwitch language={language} setLanguage={setLanguage} />
+            <UserMenu
               language={language}
-              onCopy={copyPrompt}
-              onOpen={(item) => setPreview({ type: 'case', item })}
-              onGenerate={(item) => setPreview({ type: 'case', item })}
-              onToggleFavorite={handleToggleFavorite}
-              styleLibrary={styleLibrary}
-              key={caseItem.id}
+              session={session}
+              profile={profile}
+              onSignIn={openAuth}
+              onSignOut={handleSignOut}
+              onAccount={() => handleOpenAccount('overview')}
+              onFavorites={() => handleOpenAccount('favorites')}
+              onAdmin={() => setAdminOpen(true)}
+              onBilling={() => {
+                setBillingNotice('');
+                setBillingOpen(true);
+              }}
             />
-          ))}
-        </div>
+          </>
+        }
+      >
+        <TemplateSection
+          language={language}
+          styleLibrary={styleLibrary}
+          onOpenTemplate={(item) => setPreview({ type: 'template', item })}
+        />
 
-        {filteredCases.length > visibleCases.length && (
-          <div className="loadMoreCases">
-            <button
-              type="button"
-              className="iconTextButton"
-              onClick={() => setVisibleCount((count) => count + GALLERY_PAGE_SIZE)}
-            >
-              {t.loadMore}
-            </button>
-          </div>
-        )}
-      </section>
-
-      <TemplateSection
-        language={language}
-        styleLibrary={styleLibrary}
-        onOpenTemplate={(item) => setPreview({ type: 'template', item })}
-      />
-
-      <SkillSection language={language} repoUrl={repoUrl} />
+        <SkillSection language={language} repoUrl={repoUrl} />
+      </Gallery>
       <PreviewDialog
         preview={preview}
         language={language}
