@@ -110,6 +110,14 @@ export default function Gallery({
     setPage(pageSize);
   };
   const rewind = () => window.scrollTo({ top: 0, behavior: 'instant' });
+  function playOpening() {
+    if (location.hash || location.search) {
+      window.history.replaceState(window.history.state, '', location.pathname);
+    }
+    reset();
+    rewind();
+    showIntro(true);
+  }
   useEffect(() => {
     setPage(pageSize);
   }, [query, category, styleFilter, scene]);
@@ -489,10 +497,7 @@ export default function Gallery({
               <button
                 className="mark"
                 aria-label={t('苍何图库首页', 'Canghe gallery home')}
-                onClick={() => {
-                  reset();
-                  rewind();
-                }}
+                onClick={playOpening}
               >
                 <i />
                 <strong>{t('苍何', 'Canghe')}</strong>
@@ -544,11 +549,7 @@ export default function Gallery({
                   className="replay"
                   aria-label={t('重播花信', 'Replay opening')}
                   title={t('重播花信', 'Replay opening')}
-                  onClick={() => {
-                    reset();
-                    rewind();
-                    showIntro(true);
-                  }}
+                  onClick={playOpening}
                 >
                   <Play size={15} />
                 </button>

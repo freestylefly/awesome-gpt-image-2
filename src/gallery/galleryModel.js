@@ -4,7 +4,9 @@ export const pageSize = 72;
 
 // Back/forward should restore the browsing position, even without the browser's page cache.
 export function shouldPlayOpening({ search, hash }, navigationType, reducedMotion) {
-  return !reducedMotion && !search && !hash && navigationType !== 'back_forward';
+  if (reducedMotion || search || navigationType === 'back_forward') return false;
+  // Following the gallery link goes straight to the wall. Refreshing it restarts the film.
+  return !hash || (hash === '#gallery' && navigationType === 'reload');
 }
 
 export function wallOrder(cases) {
