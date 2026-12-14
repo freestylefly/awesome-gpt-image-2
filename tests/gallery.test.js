@@ -14,8 +14,16 @@ test('the homepage plays on every fresh navigation and reload', () => {
   assert.equal(shouldPlayOpening(home, 'reload', true), false);
 });
 
-test('links to sections and cases bypass the opening even on reload', () => {
-  for (const target of ['#gallery', '#templates', '#agent-skill', '?case=139', '?q=festival']) {
+test('the gallery link goes to the wall but refreshing it plays the opening', () => {
+  const gallery = new URL('https://example.com/#gallery');
+  assert.equal(shouldPlayOpening(gallery, 'navigate', false), false);
+  assert.equal(shouldPlayOpening(gallery, 'reload', false), true);
+  assert.equal(shouldPlayOpening(gallery, 'back_forward', false), false);
+  assert.equal(shouldPlayOpening(gallery, 'reload', true), false);
+});
+
+test('other sections, cases and searches bypass the opening even on reload', () => {
+  for (const target of ['#templates', '#agent-skill', '?case=139', '?q=festival', '?q=festival#gallery']) {
     const url = new URL(target, 'https://example.com/');
     assert.equal(shouldPlayOpening(url, 'navigate', false), false);
     assert.equal(shouldPlayOpening(url, 'reload', false), false);
