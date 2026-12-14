@@ -2,6 +2,11 @@ export const headIds = [536, 345, 529, 430, 273, 514, 523, 518, 278, 343, 346, 4
 export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const pageSize = 72;
 
+// Back/forward should restore the browsing position, even without the browser's page cache.
+export function shouldPlayOpening({ search, hash }, navigationType, reducedMotion) {
+  return !reducedMotion && !search && !hash && navigationType !== 'back_forward';
+}
+
 export function wallOrder(cases) {
   const remaining = new Map(cases.map((item) => [item.id, item]));
   const lead = headIds.map((id) => remaining.get(id)).filter(Boolean);

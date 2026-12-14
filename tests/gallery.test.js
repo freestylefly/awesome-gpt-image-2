@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { matches, revealFor, wallOrder } from '../src/gallery/galleryModel.js';
+import { matches, revealFor, shouldPlayOpening, wallOrder } from '../src/gallery/galleryModel.js';
 
 const { cases } = JSON.parse(readFileSync(new URL('../data/cases.json', import.meta.url)));
+
+test('the homepage plays on every fresh navigation and reload', () => {
+  const home = new URL('https://example.com/');
+  for (const type of ['navigate', 'reload', 'reload', 'navigate']) {
+    assert.equal(shouldPlayOpening(home, type, false), true);
+  }
+  assert.equal(shouldPlayOpening(home, 'back_forward', false), false);
+  assert.equal(shouldPlayOpening(home, 'reload', true), false);
+});
+
+test('links to sections and cases bypass the opening even on reload', () => {
+  for (const target of ['#gallery', '#templates', '#agent-skill', '?case=139', '?q=festival']) {
+    const url = new URL(target, 'https://example.com/');
+    assert.equal(shouldPlayOpening(url, 'navigate', false), false);
+    assert.equal(shouldPlayOpening(url, 'reload', false), false);
+  }
+});
 
 test('opening triptych lands in the middle of the second row without duplicating or changing cases', () => {
   const before = cases.slice();

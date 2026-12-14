@@ -17,9 +17,9 @@ import {
   Scan,
   Sparkles
 } from 'lucide-react';
-import Opening, { filmKey, shouldStart } from './Opening';
+import Opening from './Opening';
 import RevealTile from './RevealTile';
-import { wallOrder, matches, reduced, pageSize } from './galleryModel.js';
+import { wallOrder, matches, reduced, pageSize, shouldPlayOpening } from './galleryModel.js';
 import { animatePhoto } from './animatePhoto.js';
 import './gallery.css';
 const PRIMARY_CATS = ['Posters & Typography', 'Photography & Realism', 'Illustration & Art'];
@@ -37,12 +37,12 @@ export default function Gallery({
   onGenerate,
   overlayOpen
 }) {
-  const [intro, showIntro] = useState(() => !overlayOpen && shouldStart());
+  const [intro, showIntro] = useState(() => {
+    const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+    return !overlayOpen && shouldPlayOpening(location, navigationType, reduced());
+  });
   function finish() {
     showIntro(false);
-    try {
-      sessionStorage.setItem(filmKey, '1');
-    } catch {}
   }
   const grid = useRef(null);
   const restore = useRef(false);

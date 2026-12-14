@@ -137,7 +137,7 @@ export default function App() {
       </nav>
       <div className="image25-header-actions">
         <label className="image25-language"><span className="image25-sr-only">Language / 语言</span><select value={language} onChange={event => setLanguage(event.target.value)}><option value="zh">中文</option><option value="en">EN</option></select><ChevronDown size={14} /></label>
-        <a className="image25-button image25-back" href="/">{t.back}<ArrowRight size={18} /></a>
+        <a className="image25-button image25-back" href="/#gallery">{t.back}<ArrowRight size={18} /></a>
       </div>
     </header>
 
@@ -179,7 +179,7 @@ export default function App() {
 
       <div className="image25-context"><p><Info size={16} />{explanation}</p><p>{t.focus}：{item.focus[language]}</p>{item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">{t.source}：{item.source[language]}<ArrowUpRight size={14} /></a> : <span>{t.source}：{item.source[language]}</span>}</div>
     </main>
-    <footer className="image25-footer"><div><WandSparkles size={19} /><strong>{t.footer}</strong><span>{t.docsDate}</span></div><p>{t.footerNote}</p><a href="/">{t.back}<ArrowRight size={15} /></a></footer>
+    <footer className="image25-footer"><div><WandSparkles size={19} /><strong>{t.footer}</strong><span>{t.docsDate}</span></div><p>{t.footerNote}</p><a href="/#gallery">{t.back}<ArrowRight size={15} /></a></footer>
 
     <dialog className={`image25-dialog ${modal === 'images' ? 'image25-dialog-images' : ''}`} ref={dialogRef} aria-labelledby="image25-dialog-title" onCancel={() => setModal(null)} onClick={event => { if (event.target === event.currentTarget) setModal(null); }}>
       <div className="image25-dialog-inner"><header><h2 id="image25-dialog-title">{modal === 'images' ? item.title[language] : t.params}</h2><button autoFocus type="button" className="image25-icon-button" onClick={() => setModal(null)} aria-label={t.close}><X size={23} /></button></header>

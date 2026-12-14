@@ -416,7 +416,7 @@ export function CommunityPage({
       <header className="communityTopbar">
         <a className="communityBrand" href="/community"><Users size={20} />{t.brand}</a>
         <nav>
-          <a href="/"><ArrowLeft size={16} />{t.back}</a>
+          <a href="/#gallery"><ArrowLeft size={16} />{t.back}</a>
           <div className="communityLanguage" aria-label="Language">
             <button className={language === 'en' ? 'active' : ''} type="button" onClick={() => setLanguage('en')}>EN</button>
             <button className={language === 'zh' ? 'active' : ''} type="button" onClick={() => setLanguage('zh')}>中文</button>

@@ -3,15 +3,7 @@ import { Search, Pause, Play, ArrowRight } from 'lucide-react';
 import video from '../assets/chase-the-wind.mp4';
 import poster from '../assets/chase-the-wind.jpg';
 import { reduced } from './galleryModel.js';
-export const filmKey = 'canghe.opening.1080p';
-export function shouldStart() {
-  if (reduced() || location.search || location.hash) return false;
-  try {
-    return !sessionStorage.getItem(filmKey);
-  } catch {
-    return true;
-  }
-}
+
 export default function Opening({ finish, find, posters, total, en, images }) {
   const vid = useRef(null),
     progress = useRef(null),
